@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Aircraft in {{ region_name }} - Aircraft Finder{% endblock %}
+
+{% block content %}
+<div class="main-container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>
+                <i class="fas fa-plane"></i> Aircraft in {{ region_name }}
+            </h2>
+            <p class="text-muted mb-0">Click on an aircraft to generate crash prediction map</p>
+        </div>
+        <a href="{{ url_for('home') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Regions
+        </a>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-2">Loading aircraft data...</p>
+    </div>
+
+    {% if flights %}
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>Status</th>
+                    <th>ICAO</th>
+                    <th>Callsign</th>
+                    <th>Position</th>
+                    <th>Altitude</th>
+                    <th>Speed</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for flight in flights %}
+                <tr class="{% if flight.has_critical_alert %}table-danger{% elif flight.has_warning_alert %}table-warning{% endif %}">
+                    <td>
+                        {% if flight.is_missing %}
+                            <span class="badge bg-danger" title="Aircraft Missing">
+                                <i class="fas fa-exclamation-triangle"></i> Missing
+                            </span>
+                        {% elif flight.has_critical_alert %}
+                            <span class="badge bg-danger" title="Critical Alert">
+                                <i class="fas fa-exclamation-circle"></i> Critical
+                            </span>
+                        {% elif flight.has_warning_alert %}
+                            <span class="badge bg-warning text-dark" title="Warning Alert">
+                                <i class="fas fa-exclamation-triangle"></i> Warning
+                            </span>
+                        {% else %}
+                            <span class="badge bg-success" title="Normal">
+                                <i class="fas fa-check-circle"></i> Normal
+                            </span>
+                        {% endif %}
+                        
+                        {% if flight.has_alert and flight.alerts %}
+                            <button type="button" class="btn btn-sm btn-link p-0 ms-1" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#alertModal{{ loop.index }}">
+                                <i class="fas fa-info-circle text-info"></i>
+                            </button>
+                        {% endif %}
+                    </td>
+                    <td><code>{{ flight.icao }}</code></td>
+                    <td>
+                        <strong>{{ flight.callsign }}</strong>
+                        {% if flight.is_missing and flight.time_since_last_contact %}
+                            <br><small class="text-muted">
+                                Missing for {{ "%.1f"|format(flight.time_since_last_contact / 60) }} min
+                            </small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if flight.lat and flight.lon %}
+                            <small>
+                                {{ "%.4f"|format(flight.lat) }}°, {{ "%.4f"|format(flight.lon) }}°
+                            </small>
+                        {% else %}
+                            <span class="text-muted">Unknown</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if flight.altitude is not none %}
+                            {{ "%.0f"|format(flight.altitude) }} m
+                        {% else %}
+                            <span class="text-muted">N/A</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if flight.speed is not none %}
+                            {{ "%.1f"|format(flight.speed) }} m/s
+                        {% else %}
+                            <span class="text-muted">N/A</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if not flight.is_missing %}
+                        <a href="{{ url_for('predict_aircraft', icao=flight.icao) }}" 
+                           class="btn btn-primary btn-sm">
+                            <i class="fas fa-map-marked-alt"></i> Predict
+                        </a>
+                        {% else %}
+                        <a href="{{ url_for('predict_aircraft', icao=flight.icao) }}" 
+                           class="btn btn-danger btn-sm">
+                            <i class="fas fa-search"></i> Search Area
+                        </a>
+                        {% endif %}
+                    </td>
+                </tr>
+                
+                <!-- Alert Modal -->
+                {% if flight.has_alert and flight.alerts %}
+                <div class="modal fade" id="alertModal{{ loop.index }}" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header bg-{% if flight.has_critical_alert %}danger{% else %}warning{% endif %} text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-exclamation-triangle"></i> Alerts - {{ flight.callsign }}
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                {% for alert in flight.alerts %}
+                                <div class="alert alert-{% if alert.severity == 'critical' %}danger{% else %}warning{% endif %} mb-2">
+                                    <h6>
+                                        <i class="fas fa-{% if alert.alert_type == 'silence' %}radio{% elif alert.alert_type == 'altitude_zero' %}arrow-down{% elif alert.alert_type == 'speed_zero' %}tachometer-alt{% else %}exclamation{% endif %}"></i>
+                                        {{ alert.alert_type.replace('_', ' ').title() }}
+                                        <span class="badge bg-{% if alert.severity == 'critical' %}danger{% else %}warning{% endif %} ms-2">
+                                            {{ alert.severity.upper() }}
+                                        </span>
+                                    </h6>
+                                    <p class="mb-1">{{ alert.message }}</p>
+                                    <small class="text-muted">
+                                        <i class="fas fa-clock"></i> {{ alert.timestamp }}
+                                    </small>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle"></i> No aircraft found in this region.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Show loading on navigation
+        const predictLinks = document.querySelectorAll('a[href*="/predict/"]');
+        predictLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                document.getElementById('loading').style.display = 'block';
+            });
+        });
+    });
+</script>
+{% endblock %}
+
+

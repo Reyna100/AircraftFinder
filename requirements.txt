@@ -1,0 +1,108 @@
+# ============================================================================
+# Aircraft Finder - Crash Prediction System
+# Complete Requirements File
+# ============================================================================
+# 
+# This file contains all dependencies needed to run the Aircraft Finder
+# application. Install with: pip install -r requirements.txt
+#
+# ============================================================================
+
+# ============================================================================
+# Core Web Framework & Dependencies
+# ============================================================================
+Flask==3.1.2
+Werkzeug==3.1.3
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+itsdangerous==2.2.0
+click==8.3.1
+blinker==1.9.0
+
+# ============================================================================
+# Numerical Computing & Scientific Libraries
+# ============================================================================
+numpy==2.3.5
+
+# ============================================================================
+# Geographic & Spatial Processing Libraries
+# ============================================================================
+# Coordinate Reference System (CRS) transformations
+# Used in: project/src/ekf.py for coordinate projections
+pyproj==3.7.2
+
+# Geometric operations (polygons, points, convex hulls, etc.)
+# Used in: project/src/fusion.py, project/visualize_and_generate_map.py
+shapely==2.1.2
+
+# ============================================================================
+# Interactive Map Visualization
+# ============================================================================
+# Interactive leaflet maps for crash prediction visualization
+# Used in: project/visualize_and_generate_map.py, project/app.py
+folium==0.20.0
+
+# Color mapping and colormaps for folium heatmaps
+# Used in: project/visualize_and_generate_map.py
+branca==0.8.2
+
+# ============================================================================
+# HTTP Client & API Communication
+# ============================================================================
+# HTTP library for OpenSky Network API and NOAA METAR weather data
+# Used in: project/src/ingest.py, project/src/opensky_auth.py, project/src/weather.py
+requests==2.32.5
+
+# HTTP client dependencies
+urllib3==2.5.0
+certifi==2025.11.12
+charset-normalizer==3.4.4
+idna==3.11
+
+# ============================================================================
+# Date & Time Utilities
+# ============================================================================
+python-dateutil==2.9.0.post0
+
+# ============================================================================
+# Optional: Land/Water Mask Generation Tool
+# ============================================================================
+# Only needed if you want to regenerate the land/water mask file
+# The application uses the pre-generated mask in project/data/land_water_mask.npy
+# Used in: project/tools/export_land_mask.py (optional utility script)
+# global-land-mask>=1.6.0,<2.0.0
+
+# ============================================================================
+# Supporting Libraries (Transitive Dependencies)
+# ============================================================================
+# These are typically auto-installed by the packages above, but listed for
+# completeness and to ensure compatibility
+
+# Image processing (dependency of folium/matplotlib)
+Pillow==12.0.0
+
+# Plotting (dependency of folium)
+matplotlib==3.10.7
+
+# Plotting dependencies
+contourpy==1.3.3
+cycler==0.12.1
+kiwisolver==1.4.9
+fonttools==4.60.1
+pyparsing==3.2.5
+packaging==25.0
+
+# Utilities
+six==1.17.0
+colorama==0.4.6
+
+# Map tile providers (folium dependency)
+xyzservices==2025.11.0
+
+# ============================================================================
+# Development/Testing (Optional - uncomment if needed)
+# ============================================================================
+# pytest>=7.4.0,<8.0.0
+# pytest-cov>=4.1.0,<5.0.0
+# black>=23.0.0,<24.0.0
+# flake8>=6.1.0,<7.0.0

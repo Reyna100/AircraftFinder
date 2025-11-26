@@ -1,7 +1,10 @@
 import numpy as np
+from pathlib import Path
 
 # Load the generated mask (360 x 720)
-MASK = np.load("project/data/land_water_mask.npy")  # your generated file
+# Get the path relative to this file
+_mask_path = Path(__file__).parent.parent / "data" / "land_water_mask.npy"
+MASK = np.load(str(_mask_path))  # your generated file
 
 NLAT, NLON = MASK.shape  # should be (360, 720)
 

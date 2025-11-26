@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Crash Prediction Map - {{ icao }} - Aircraft Finder{% endblock %}
+
+{% block extra_css %}
+<style>
+    .map-container {
+        height: 80vh;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .info-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="main-container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>
+                <i class="fas fa-map-marked-alt"></i> Crash Prediction Map
+            </h2>
+            <p class="text-muted mb-0">
+                Aircraft: <strong>{{ callsign }}</strong> ({{ icao }})
+            </p>
+        </div>
+        <a href="{{ url_for('home') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Home
+        </a>
+    </div>
+
+    <!-- Alert Banner -->
+    <div id="alertBanner" class="alert alert-danger d-none mb-3" role="alert">
+        <h5 class="alert-heading">
+            <i class="fas fa-exclamation-triangle"></i> Active Alerts
+        </h5>
+        <div id="alertContent"></div>
+    </div>
+
+    <div class="info-card">
+        <h5><i class="fas fa-info-circle"></i> Map Legend</h5>
+        <div class="row">
+            <div class="col-md-6">
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-circle" style="color: cyan;"></i> <strong>Predicted trajectory</strong></li>
+                    <li><i class="fas fa-circle" style="color: yellow;"></i> <strong>95% EKF confidence ellipse</strong></li>
+                    <li><i class="fas fa-square" style="color: red;"></i> <strong>Top-75% search polygon</strong></li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-plane" style="color: blue;"></i> <strong>Last known position</strong></li>
+                    <li><span style="background: linear-gradient(to right, #000, #fff);">▰▰▰</span> <strong>Crash probability heatmap</strong></li>
+                </ul>
+            </div>
+        </div>
+        <div class="alert alert-info mt-3 mb-0">
+            <i class="fas fa-lightbulb"></i> <strong>Tip:</strong> The heatmap shows areas with the highest probability of finding the aircraft. 
+            Warmer colors indicate higher probability. The red polygon shows the area where there's a 75% chance of finding the aircraft.
+        </div>
+    </div>
+
+    <div class="map-container">
+        <iframe src="{{ url_for('static', filename='maps/' + map_file) }}" 
+                style="width: 100%; height: 100%; border: none;">
+        </iframe>
+    </div>
+
+    <div class="mt-4 text-center">
+        <a href="{{ url_for('predict_aircraft', icao=icao) }}" class="btn btn-primary">
+            <i class="fas fa-sync-alt"></i> Regenerate Map
+        </a>
+        <a href="{{ url_for('api_aircraft_alerts', icao=icao) }}" class="btn btn-info" target="_blank" id="alertApiLink">
+            <i class="fas fa-bell"></i> View Alerts API
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const icao = '{{ icao }}';
+    
+    function checkAlerts() {
+        fetch(`/api/alerts/${icao}`)
+            .then(response => response.json())
+            .then(data => {
+                const alertBanner = document.getElementById('alertBanner');
+                const alertContent = document.getElementById('alertContent');
+                
+                if (data.alerts && data.alerts.length > 0) {
+                    let html = '<ul class="mb-0">';
+                    data.alerts.forEach(alert => {
+                        const severityClass = alert.severity === 'critical' ? 'danger' : 'warning';
+                        html += `<li class="mb-2">
+                            <strong>${alert.alert_type.replace(/_/g, ' ').toUpperCase()}</strong> - ${alert.message}
+                            <br><small class="text-muted">${new Date(alert.timestamp).toLocaleString()}</small>
+                        </li>`;
+                    });
+                    html += '</ul>';
+                    
+                    alertContent.innerHTML = html;
+                    alertBanner.classList.remove('d-none');
+                    alertBanner.classList.remove('alert-warning');
+                    alertBanner.classList.remove('alert-danger');
+                    alertBanner.classList.add(data.has_critical ? 'alert-danger' : 'alert-warning');
+                } else {
+                    alertBanner.classList.add('d-none');
+                }
+            })
+            .catch(error => {
+                console.error('Error checking alerts:', error);
+            });
+    }
+    
+    // Check alerts on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        checkAlerts();
+        
+        // Check alerts every 30 seconds
+        setInterval(checkAlerts, 30000);
+    });
+</script>
+{% endblock %}
+
+

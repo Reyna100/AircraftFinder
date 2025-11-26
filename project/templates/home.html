@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Select Region - Aircraft Finder{% endblock %}
+
+{% block content %}
+<div class="main-container">
+    <div class="text-center mb-5">
+        <h1 class="display-4 mb-3">
+            <i class="fas fa-search-location"></i> Aircraft Crash Prediction System
+        </h1>
+        <p class="lead text-muted">Select a region to view real-time aircraft and generate crash prediction maps</p>
+    </div>
+
+    <div class="row g-4">
+        {% for region_id, (region_name, bbox) in regions.items() %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card region-card" onclick="window.location.href='{{ url_for('region_flights', region_id=region_id) }}'">
+                <div class="card-body text-center p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-globe fa-3x text-primary"></i>
+                    </div>
+                    <h5 class="card-title">{{ region_name }}</h5>
+                    <p class="card-text text-muted small">
+                        Lat: {{ bbox.lamin }}° to {{ bbox.lamax }}°<br>
+                        Lon: {{ bbox.lomin }}° to {{ bbox.lomax }}°
+                    </p>
+                    <button class="btn btn-primary btn-sm">
+                        View Aircraft <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="mt-5 text-center">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h5><i class="fas fa-info-circle"></i> How it works</h5>
+                <p class="mb-0">
+                    1. Select a region above<br>
+                    2. Choose an aircraft from the list<br>
+                    3. Generate a crash prediction map with search areas
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

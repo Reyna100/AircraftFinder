@@ -5,7 +5,7 @@ def get_metar(station="VOMM"):
     url = f"https://tgftp.nws.noaa.gov/data/observations/metar/stations/{station}.TXT"
     resp = requests.get(url, timeout=10)
 
-    print("RAW:", resp.text)
+    # print("RAW:", resp.text)  # Commented out for production
 
     lines = resp.text.strip().split("\n")
     if len(lines) < 2:
