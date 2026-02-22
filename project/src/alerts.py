@@ -57,13 +57,38 @@ class AircraftStateTracker:
     
     def _load_history(self):
         """Load aircraft history from storage"""
+        if not self.storage_path or not self.storage_path.exists():
+            return
+            
         try:
+            # Check if file is empty
+            if self.storage_path.stat().st_size == 0:
+                self.aircraft_history = {}
+                return
+
             with open(self.storage_path, 'r') as f:
-                data = json.load(f)
+                try:
+                    data = json.load(f)
+                except json.JSONDecodeError:
+                    print(f"Warning: Aircraft history file at {self.storage_path} is corrupt. Initializing new history.")
+                    self.aircraft_history = {}
+                    return
+
                 # Convert timestamp strings back to datetime objects
                 for icao, history in data.items():
-                    if 'last_seen' in history:
-                        history['last_seen'] = datetime.fromisoformat(history['last_seen'])
+                    if 'last_seen' in history and history['last_seen']:
+                        try:
+                            history['last_seen'] = datetime.fromisoformat(history['last_seen'])
+                        except ValueError:
+                            # If ISO format fails, use current time as fallback
+                            history['last_seen'] = datetime.utcnow()
+                    
+                    if 'first_seen' in history and history['first_seen'] and isinstance(history['first_seen'], str):
+                        try:
+                            history['first_seen'] = datetime.fromisoformat(history['first_seen'])
+                        except ValueError:
+                            pass
+                            
                     self.aircraft_history[icao] = history
         except Exception as e:
             print(f"Error loading aircraft history: {e}")
@@ -225,6 +250,21 @@ class AircraftStateTracker:
                 time_since_last_contact = (current_time - last_seen).total_seconds()
                 
                 if time_since_last_contact >= silence_threshold:
+                    # CHECK FOR LANDED FLIGHTS (Refinement)
+                    # If aircraft was at low altitude and speed, it likely landed normally
+                    last_state = history.get('last_state') or {}
+                    last_alt = last_state.get('altitude')
+                    last_spd = last_state.get('speed')
+                    
+                    is_likely_landed = (
+                        last_alt is not None and last_alt < 300 and  # Below 300m
+                        last_spd is not None and last_spd < 70       # Below 70 m/s (~136 knots)
+                    )
+                    
+                    if is_likely_landed:
+                        # Log or skip silentalert for likely landed aircraft
+                        continue
+
                     # Check if we already have a recent silence alert for this aircraft
                     existing_alerts = self.alerts.get(icao, [])
                     recent_silence = any(

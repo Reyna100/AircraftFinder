@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+.python-version
+
+# Project specific
+static/maps/*.html
+data/aircraft_history.json
+.vscode/
+.idea/
+
+# OS specific
+.DS_Store
+Thumbs.db
